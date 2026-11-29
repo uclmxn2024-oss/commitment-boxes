@@ -1,0 +1,4 @@
+# The calendar feed is opened by the iPhone Calendar app, which can't send a sign-in token,
+# so the function checks its own secrets (feed token, cron secret, user token) instead.
+[functions.cb]
+verify_jwt = false

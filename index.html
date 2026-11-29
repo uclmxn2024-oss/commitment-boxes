@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Commitment Boxes</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#eceff1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f151b" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Boxes">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,700;112,800&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="auth" class="auth" hidden>
+  <form id="auth-form" class="auth-card" autocomplete="on">
+    <h1>Commitment Boxes</h1>
+    <p class="status" id="auth-lede">Sign in to see your boxes.</p>
+    <label class="f"><span>Email</span><input id="auth-email" type="email" autocomplete="username" required></label>
+    <label class="f"><span>Password</span><input id="auth-pass" type="password" autocomplete="current-password" minlength="8" required></label>
+    <p class="ed-error" id="auth-error" role="alert"></p>
+    <button class="btn" id="auth-go" type="submit">Sign in</button>
+    <button class="linkbtn" id="auth-switch" type="button">First time? Create your account</button>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <div>
+      <div class="eyebrow" id="today"></div>
+      <h1>Commitment Boxes</h1>
+    </div>
+    <div class="top-right">
+      <div class="stats" aria-live="polite">
+        <div class="stat"><b id="st-open">0</b><span>open tasks</span></div>
+        <div class="stat"><b id="st-week">0</b><span>due in 7 days</span></div>
+        <div class="stat late"><b id="st-late">0</b><span>overdue</span></div>
+        <div class="stat"><b id="st-done">0</b><span>done</span></div>
+      </div>
+      <button type="button" class="btn ghost small" id="open-settings" aria-label="Settings">Settings</button>
+    </div>
+  </header>
+
+  <p class="banner" id="banner" hidden></p>
+
+  <main id="main">
+    <section class="tab-sec" id="tab-today" data-tab="today" aria-labelledby="today-h">
+      <div class="panel">
+        <div class="panel-head"><h2 id="today-h">Today</h2><span class="status" id="today-sub"></span></div>
+        <div id="today-late" class="late-box" hidden></div>
+        <div class="two">
+          <div><h3>Schedule</h3><ul id="today-events" class="plain"></ul><p class="status" id="today-events-empty">Nothing scheduled.</p></div>
+          <div><h3>Due today</h3><ul class="tasks" id="today-tasks" style="padding:0"></ul><p class="status" id="today-tasks-empty">Nothing due.</p></div>
+        </div>
+        <div><h3>Tomorrow</h3><ul id="tomorrow" class="plain"></ul><p class="status" id="tomorrow-empty">Nothing yet.</p></div>
+      </div>
+    </section>
+
+    <section class="tab-sec" id="tab-timeline" data-tab="timeline">
+      <section class="panel" aria-labelledby="tl-h">
+        <div class="panel-head">
+          <h2 id="tl-h">Timeline</h2>
+          <div class="day-nav"><button type="button" class="btn ghost small" id="tl-today">Jump to today</button></div>
+        </div>
+        <div class="tl-scroll" id="tl-scroll"><div class="tl-days" id="tl-days"></div></div>
+        <div class="tl-key">
+          <span><i class="k-reward"></i>Tasks due (still open)</span>
+          <span><i class="k-reward" style="background:var(--done);border-color:var(--done)"></i>All done</span>
+          <span><i class="k-reward" style="background:var(--late);border-color:var(--late)"></i>Overdue</span>
+          <span><i class="k-pip" style="background:var(--c3)"></i>Uni</span>
+          <span><i class="k-pip" style="background:var(--c1)"></i>Society</span>
+          <span><i class="k-pip" style="background:var(--c2)"></i>Personal</span>
+          <span><i class="k-pip" style="background:var(--c4)"></i>Other</span>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="day-h">
+        <div class="panel-head">
+          <div><div class="eyebrow" id="day-eyebrow">Today</div><h2 id="day-h">Day</h2></div>
+          <div class="day-nav">
+            <button type="button" class="btn ghost small" id="day-prev" aria-label="Previous day">← Prev</button>
+            <button type="button" class="btn ghost small" id="day-today">Today</button>
+            <button type="button" class="btn ghost small" id="day-next" aria-label="Next day">Next →</button>
+            <button type="button" class="btn small" id="ev-add">+ Add event</button>
+          </div>
+        </div>
+        <div class="dayview">
+          <div style="display:grid;gap:8px;min-width:0">
+            <div class="allday" id="allday"></div>
+            <div class="sched" id="sched"><div class="grid24" id="grid24"><div class="evlayer" id="evlayer"></div></div></div>
+          </div>
+          <div class="side">
+            <div><h3>Due this day</h3><ul class="tasks" id="day-tasks" style="padding:0"></ul><p class="status" id="day-tasks-empty">Nothing due.</p></div>
+            <div><h3>Schedule</h3><ul id="day-events" class="plain"></ul><p class="status" id="day-events-empty">Nothing scheduled.</p></div>
+            <div class="import">
+              <h3 style="margin:0">Timetable</h3>
+              <label for="ics-file">Import a calendar file (.ics), such as your UCL timetable export</label>
+              <input type="file" id="ics-file" accept=".ics,text/calendar">
+              <p class="status" id="ics-status"></p>
+              <div id="imp-list" style="display:grid;gap:6px"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section class="tab-sec" id="tab-boxes" data-tab="boxes">
+      <h2 class="section-h">Commitment boxes</h2>
+      <div class="toolbar">
+        <button type="button" class="btn" id="add-area">+ New big box</button>
+        <label class="toggle"><input type="checkbox" id="hide-done"> Hide finished tasks</label>
+      </div>
+      <section class="soon" aria-labelledby="soon-h">
+        <h2 id="soon-h" style="font-size:18px">Due soon</h2>
+        <ul id="soon-list" class="plain"></ul>
+        <p class="status" id="soon-empty">Nothing with a due date yet. Give a task a date and it appears here.</p>
+      </section>
+      <p class="status" id="status">Loading your boxes…</p>
+      <div id="areas" style="display:grid;gap:22px"></div>
+    </section>
+
+    <section class="tab-sec" id="tab-grades" data-tab="grades" aria-labelledby="gr-h">
+      <div class="panel-head"><h2 class="section-h" id="gr-h">Grades</h2><span class="status">Marks out of 100</span></div>
+      <div id="grades-root" style="display:grid;gap:18px"></div>
+    </section>
+  </main>
+
+  <nav class="tabbar" id="tabbar" aria-label="Sections">
+    <button type="button" data-go="today">Today</button>
+    <button type="button" data-go="timeline">Timeline</button>
+    <button type="button" data-go="boxes">Boxes</button>
+    <button type="button" data-go="grades">Grades</button>
+  </nav>
+</div>
+
+<dialog id="editor" aria-labelledby="ed-title">
+  <form class="ed" id="ed-form" method="dialog">
+    <h2 id="ed-title">Edit</h2>
+    <div class="field"><label for="ed-name">Title</label><input id="ed-name" maxlength="140" required></div>
+    <div class="field" data-k="sub"><label for="ed-role">Your role</label><input id="ed-role" maxlength="80" placeholder="e.g. Committee member"></div>
+    <div class="field" data-k="sub"><label for="ed-code">Module code</label><input id="ed-code" maxlength="60" placeholder="e.g. BENG0012 (academic modules)"></div>
+    <div class="field" data-k="task"><label for="ed-due">Due date</label><input id="ed-due" type="date"></div>
+    <div class="field" data-k="sub task"><label for="ed-notes">Notes</label><textarea id="ed-notes" maxlength="2000" placeholder="Anything to remember. Links work."></textarea></div>
+    <div class="field" data-k="task"><label for="ed-steps">Steps</label><textarea id="ed-steps" maxlength="3000" placeholder="One step per line"></textarea><span class="hint">One per line. Ticked steps stay ticked if you keep their wording.</span></div>
+    <span class="ed-error" id="ed-error" role="alert"></span>
+    <div class="ed-actions">
+      <button type="submit" class="btn" id="ed-save" value="save">Save</button>
+      <button type="button" class="btn ghost" id="ed-cancel">Cancel</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn danger" id="ed-delete">Delete</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="ev-editor" aria-labelledby="ev-h">
+  <form class="ed" id="ev-form" method="dialog">
+    <h2 id="ev-h">New event</h2>
+    <div class="field"><label for="ev-title">What</label><input id="ev-title" maxlength="140" required placeholder="e.g. Kazakh Society social"></div>
+    <div class="row2">
+      <div class="field"><label for="ev-kind">Type</label>
+        <select id="ev-kind"><option value="society">Society</option><option value="uni">Uni</option><option value="personal">Personal</option><option value="other">Other</option></select>
+      </div>
+      <div class="field"><label for="ev-date">Date</label><input id="ev-date" type="date" required></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label for="ev-start">Starts</label><input id="ev-start" type="time"></div>
+      <div class="field"><label for="ev-end">Ends</label><input id="ev-end" type="time"></div>
+    </div>
+    <span class="hint">Leave the times empty for an all-day event.</span>
+    <div class="field"><label for="ev-loc">Where</label><input id="ev-loc" maxlength="140"></div>
+    <label class="check"><input type="checkbox" id="ev-weekly"> Repeats every week</label>
+    <div class="field" id="ev-until-f" hidden><label for="ev-until">Last week (optional)</label><input id="ev-until" type="date"></div>
+    <div class="field"><label for="ev-notes">Notes</label><textarea id="ev-notes" maxlength="2000"></textarea></div>
+    <span class="ed-error" id="ev-error" role="alert"></span>
+    <div class="ed-actions">
+      <button type="submit" class="btn" id="ev-save">Save</button>
+      <button type="button" class="btn ghost" id="ev-cancel">Cancel</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn danger" id="ev-delete">Delete</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="settings" aria-labelledby="set-h">
+  <div class="ed settings">
+    <div class="panel-head"><h2 id="set-h">Settings</h2><button type="button" class="btn ghost small" id="set-close">Close</button></div>
+
+    <section class="set-sec">
+      <h3>Notifications</h3>
+      <p class="status" id="push-status"></p>
+      <div class="row-btns">
+        <button type="button" class="btn small" id="push-enable">Turn on for this device</button>
+        <button type="button" class="btn ghost small" id="push-test">Send a test</button>
+        <button type="button" class="btn ghost small" id="push-off">Turn off</button>
+      </div>
+      <div class="row2">
+        <label class="f"><span>Morning schedule at</span><input type="time" id="pref-digest"></label>
+        <label class="f"><span>Tomorrow heads-up at</span><input type="time" id="pref-evening"></label>
+      </div>
+      <label class="f"><span>Remind me before events</span>
+        <select id="pref-remind"><option value="0">Don't</option><option value="10">10 minutes before</option><option value="15">15 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option></select>
+      </label>
+      <p class="hint">Clear a time to switch that notification off. On iPhone, notifications only work after you add this app to your Home Screen from Safari.</p>
+    </section>
+
+    <section class="set-sec">
+      <h3>Moodle</h3>
+      <p class="status" id="moodle-status"></p>
+      <label class="f"><span>Moodle calendar link</span><input type="url" id="moodle-url" placeholder="Paste your Moodle calendar export link" autocomplete="off" spellcheck="false"></label>
+      <div class="row-btns">
+        <button type="button" class="btn small" id="moodle-save">Save link</button>
+        <button type="button" class="btn ghost small" id="moodle-sync">Sync now</button>
+      </div>
+      <div class="row2">
+        <label class="f"><span>Weekly sync day</span><select id="pref-mday"><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select></label>
+        <label class="f"><span>at</span><input type="time" id="pref-mtime"></label>
+      </div>
+      <p class="hint">In Moodle: Calendar, then Import or export calendars, then Export calendar, choose the events and the time range, and press Get calendar URL. The link is stored privately and can't be read back here. New deadlines become tasks in the matching module box; nothing is ever deleted.</p>
+    </section>
+
+    <section class="set-sec">
+      <h3>Calendar feed</h3>
+      <p class="hint">Subscribe in the iPhone Calendar app to see your events and due dates in the Calendar widget, including on the lock screen.</p>
+      <label class="f"><span>Feed link</span><input type="text" id="feed-url" readonly></label>
+      <div class="row-btns"><button type="button" class="btn small" id="feed-copy">Copy link</button></div>
+      <p class="hint">iPhone: Settings, Calendar, Accounts, Add Account, Other, Add Subscribed Calendar, then paste the link. Anyone with the link can see your events, so keep it to yourself.</p>
+    </section>
+
+    <section class="set-sec">
+      <h3>Layout</h3>
+      <label class="f"><span>On this device</span><select id="pref-layout"><option value="auto">Automatic (tabs on phones)</option><option value="tabs">Tabs</option><option value="stacked">Everything on one page</option></select></label>
+    </section>
+
+    <section class="set-sec">
+      <h3>Account</h3>
+      <p class="status" id="acct-email"></p>
+      <div class="row-btns"><button type="button" class="btn ghost small" id="sign-out">Sign out</button></div>
+    </section>
+  </div>
+</dialog>
+
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
